@@ -204,7 +204,8 @@ Type objective_function<Type>::operator() ()
   DATA_INTEGER(simRandomEffects); // flag turning simulation of random effects on/off
 
   // PARAMETERS
-  PARAMETER_VECTOR(logm);      // m following the Fletcher formulation (see Prager 2002)
+  //PARAMETER_VECTOR(logm);      // m following the Fletcher formulation (see Prager 2002)
+  PARAMETER_VECTOR(logr);
   PARAMETER(mu);               // Coefficient for covariate info for logm
   PARAMETER(muK);              // Coefficient for covariate info for logm
   PARAMETER_VECTOR(logK);      // Carrying capacity
@@ -249,7 +250,7 @@ Type objective_function<Type>::operator() ()
   }
 
   int ind = 0;
-  int indm = 0;
+  int indr = 0;
   int indK = 0;
   // Distribute sorted observations into logobsC and logobsI vectors
   //int nobsC = isc.size();
@@ -271,7 +272,8 @@ Type objective_function<Type>::operator() ()
   }
 
   // Length of vectors
-  int nm = logm.size();
+  //int nm = logm.size();
+  int nr = logr.size();
   int nK = logK.size();
   int nq = logq.size();
   int nsdf = logsdf.size();
@@ -295,8 +297,10 @@ Type objective_function<Type>::operator() ()
   seasonsplinefine = splinematfine * logphipar;
   Type pp = 1.0/(1.0 + exp(-logitpp));
   Type robfac = 1.0 + exp(logp1robfac);
-  vector<Type> m(nm);
-  for(int i=0; i<nm; i++){ m(i) = exp(logm(i)); }
+  //vector<Type> m(nm);
+  //for(int i=0; i<nm; i++){ m(i) = exp(logm(i)); }
+  vector<Type> r(nr);
+  for(int i=0; i<nr; i++){ r(i) = exp(logr(i)); }
   vector<Type> K(nK);
   for(int i=0; i<nK; i++){ K(i) = exp(logK(i)); }
   vector<Type> q(nq);
@@ -373,28 +377,40 @@ Type objective_function<Type>::operator() ()
   Type lognfac = log(pow(n,n/(n - 1.0)));
 
   int ntv;
-  if(nm > nK){
-    ntv = nm;
+  if(nr > nK){
+    ntv = nr; //ntv = nm;
   }else ntv = nK;
-  vector<Type> itvm(ntv);
-  if(nm == ntv){
-    for(int i=0; i<ntv; i++) itvm(i) = i;
-  }else for(int i=0; i<ntv; i++) itvm(i) = 0;
+  vector<Type> itvr(ntv);
+  if(nr == ntv){
+    for(int i=0; i<ntv; i++) itvr(i) = i;
+  }else for(int i=0; i<ntv; i++) itvr(i) = 0;
   vector<Type> itvK(ntv);
   if(nK == ntv){
     for(int i=0; i<ntv; i++) itvK(i) = i;
   }else for(int i=0; i<ntv; i++) itvK(i) = 0;
 
   // Covariate for m
-  vector<Type> logmc(ns);
-  for(int i=0; i < ns; i++){
-    logmc(i) = logm(MSYregime[i]) + mu*logmcov(i);
+  //vector<Type> logmc(ns);
+  //for(int i=0; i < ns; i++){
+  //  logmc(i) = logm(MSYregime[i]) + mu*logmcov(i);
+  //}
+  
+  //Covariate for r
+  vector<Type> logrc(ns);
+  for(int i=0; i<ns; i++){
+    logrc(i) = logr(MSYregime[i]) + mu*logmcov(i);
   }
 
   // Covariate for K
   vector<Type> logKc(ns);
   for(int i=0; i < ns; i++){
     logKc(i) = logK(Kregime[i]) + muK*logKcov(i);
+  }
+
+  // m
+  vector<Type> logmc(ns);
+  for(int i=0; i<ns; i++){
+    logmc(i) = logrc(i)+logKc(i)-lognfac;
   }
 
 
@@ -549,10 +565,10 @@ Type objective_function<Type>::operator() ()
   vector<Type> MSYs(ntv);
   int flag = asDouble(n) > 1; // Cast n as double to calc flag
   for(int i=0; i<ntv; i++){
-    indm = CppAD::Integer(itvm(i));
+    indr = CppAD::Integer(itvr(i));
     indK = CppAD::Integer(itvK(i));
     // Deterministic reference points
-    MSYd(i) = m(indm);
+    MSYd(i) = r(indr)*K(indK)*exp(-lognfac); //m(indm);
     Bmsyd(i) = K(indK) * pow(1.0/n, 1.0/(n-1.0));
     Fmsyd(i) = MSYd(i)/Bmsyd(i);
     // Stochastic reference points (NOTE: only proved for n>1, Bordet and Rivest (2014))
@@ -656,26 +672,30 @@ Type objective_function<Type>::operator() ()
   // Calculate growth rate
   //Type sign = 1.0;
   //if(n < 1.0) sign = -1.0; // Following Fletcher (1978)
-  vector<Type> r(ntv);
-  vector<Type> logr(ntv);
+  //vector<Type> r(ntv);
+  //vector<Type> logr(ntv);
+  vector<Type> m(ntv);
+  vector<Type> logm(ntv);
   vector<Type> logrre(ns);
-  vector<Type> rc(ntv);
-  vector<Type> logrc(ntv);
+  //vector<Type> rc(ntv);
+  //vector<Type> logrc(ntv);
   vector<Type> rold(ntv);
   vector<Type> logrold(ntv);
   //vector<Type> rp(ntv);
   //vector<Type> logrp(ntv);
   for(int i=0; i<ntv; i++){
-    indm = CppAD::Integer(itvm(i));
+    indr = CppAD::Integer(itvr(i));
     indK = CppAD::Integer(itvK(i));
-    rold(i) =  CppAD::abs(gamma * m(indm) / K(indK));
-    logrold(i) = log(rold(i));
-    rc(i) = CppAD::abs(2.0 * rold(i) * (n - 1.0) / n);
-    logrc(i) = log(rc(i));
+    //rold(i) =  CppAD::abs(gamma * m(indr) / K(indK));
+    //logrold(i) = log(rold(i));
+    //rc(i) = CppAD::abs(2.0 * rold(i) * (n - 1.0) / n);
+    //logrc(i) = log(rc(i));
     //rp(i) = abs(r(i) * (n - 1.0));
     //logrp(i) = log(rp(i));
-    r(i) = m(indm)/K(indK) * pow(n,(n/(n-1.0))); //abs(r(i) * (n - 1.0));
-    logr(i) = log(r(i));
+    //r(i) = m(indm)/K(indK) * pow(n,(n/(n-1.0))); //abs(r(i) * (n - 1.0));
+    //logr(i) = log(r(i));
+    m(i) = r(indr)*K(indK)/pow(n,(n/(n-1.0)));
+    logm(i) = log(m(i));
     //std::cout << " -- n: " << n << " -- gamma: " << gamma << n << " -- m(i): " << m(i)<< n << " -- K: " << K << " -- r(i): " << r(i) << " -- logr(i): " << logr(i) << std::endl;
   }
   for(int i=0; i<ns; i++){
@@ -688,7 +708,7 @@ Type objective_function<Type>::operator() ()
   if(dbg > 0){
     std::cout << "" << std::endl;
     std::cout << "--- DEBUG: script start --- ans: " << ans << std::endl;
-    for(int i=0; i<nm; i++){ std::cout << "INPUT: logm(i): " << logm(i) << " -- i: " << i << std::endl; }
+    for(int i=0; i<ntv; i++){ std::cout << "INPUT: logm(i): " << logm(i) << " -- i: " << i << std::endl; }
     for(int i=0; i<logphi.size(); i++){ std::cout << "INPUT: logphi(i): " << logphi(i) << " -- i: " << i << std::endl; }
     for(int i=0; i<logphipar.size(); i++){ std::cout << "INPUT: logphipar(i): " << logphipar(i) << " -- i: " << i << std::endl; }
     for(int i=0; i<nK; i++){ std::cout << "INPUT: logK(i): " << logK(i) << std::endl;}
@@ -771,16 +791,16 @@ Type objective_function<Type>::operator() ()
   if(priorbeta(2) == 1){
     ans -= dnorm(logbeta, priorbeta(0), priorbeta(1), 1);
   }
-  if((priorr(2) == 1) & (nm == 1)){
+  if((priorr(2) == 1) & (nr == 1)){
     ans-= dnorm(logr(0), priorr(0), priorr(1), 1); // Prior for logr
   }
   if(priorK(2) == 1){
     ans-= dnorm(logK(0), priorK(0), priorK(1), 1); // Prior for logK
   }
-  if((priorm(2) == 1) & (nm == 1)){
+  if((priorm(2) == 1) & (ntv == 1)){
     ans-= dnorm(logm(0), priorm(0), priorm(1), 1); // Prior for logm
   }
-  if((priormu(2) == 1) & (nm == 1)){
+  if((priormu(2) == 1) & (nr == 1)){
     ans-= dnorm(mu, priormu(0), priormu(1), 1); // Prior for mu
   }
   if((priormuK(2) == 1) & (nK == 1)){
@@ -1494,12 +1514,12 @@ Type objective_function<Type>::operator() ()
     // PARAMETERS
     ADREPORT(r);
     ADREPORT(logr);
-    ADREPORT(rc);
+    //ADREPORT(rc);
     ADREPORT(logrc);
     //ADREPORT(rp);
     //ADREPORT(logrp);
-    ADREPORT(rold);
-    ADREPORT(logrold);
+    //ADREPORT(rold);
+    //ADREPORT(logrold);
     ADREPORT(K);
     ADREPORT(q);
     //ADREPORT(logq);

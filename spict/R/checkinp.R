@@ -1114,8 +1114,8 @@ check.inp <- function(inp, verbose = TRUE, mancheck = TRUE){
         #    inp$ini$logr <- log(-r)
         #}
     }
-    if(length(inp$ini$logm)!=inp$noms) inp$ini$logm <- rep(inp$ini$logm,noms)
-    if(length(inp$ini$logK)!=inp$noKs) inp$ini$logK <- rep(inp$ini$logK,noKs)
+    if(length(inp$ini$logm)!=inp$noms) inp$ini$logm <- rep(inp$ini$logm,inp$noms)
+    if(length(inp$ini$logK)!=inp$noKs) inp$ini$logK <- rep(inp$ini$logK,inp$noKs)
 
 
     if ('logr' %in% names(inp$ini)){
@@ -1361,7 +1361,8 @@ check.inp <- function(inp, verbose = TRUE, mancheck = TRUE){
 
 
     # Reorder parameter list
-    inp$parlist <- list(logm=inp$ini$logm,
+    inp$parlist <- list(#logm=inp$ini$logm,
+                        logr=inp$ini$logr,
                         mu=inp$ini$mu,
                         muK=inp$ini$muK,
                         logK=inp$ini$logK,

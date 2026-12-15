@@ -225,10 +225,11 @@ sumspict.parest <- function(rep, ndigits=8, CI = 0.95){
         # Derived variables
         if(!'sderr' %in% names(rep)){
             nalpha <- sum(names(rep$par.fixed) == 'logsdi')
-            derout <- rbind(get.par(parname='logbeta', rep, exp=TRUE)[, order],
-                            get.par(parname='logr', rep, exp=TRUE)[, order],
-                            get.par(parname='logrc', rep, exp=TRUE)[, order],
-                            get.par(parname='logrold', rep, exp=TRUE)[, order])
+            derout <- rbind(get.par(parname='logbeta', rep, exp=TRUE)[, order]#,
+                            #get.par(parname='logr', rep, exp=TRUE)[, order],
+                            #get.par(parname='logrc', rep, exp=TRUE)[, order],
+                            #get.par(parname='logrold', rep, exp=TRUE)[, order]
+                      )
             if (nalpha > 0){
                 derout <- rbind(get.par(parname='logalpha', rep, exp=TRUE)[1:nalpha, order],
                                 derout)
@@ -269,7 +270,8 @@ sumspict.parest <- function(rep, ndigits=8, CI = 0.95){
             } else {
                 alphanms <- NULL
             }
-            rownames(derout) <- c(alphanms, 'beta', rnms, rcnms, roldnms)
+            rownames(derout) <- c(alphanms, 'beta'#, rnms, rcnms, roldnms
+                                 )
             resout <- rbind(derout, resout)
         }
         if('true' %in% names(rep$inp)){
