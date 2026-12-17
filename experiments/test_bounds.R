@@ -54,3 +54,48 @@ mtext("Bounds r",
   side = 3, outer = TRUE, line = 1,
   cex = 1.3, font = 2
 )
+
+
+# TEST logr AS VECTOR -----------------------------------------------------
+# file.exists("spict/src/spict.dll")
+TMB::compile("spict/src/spict.cpp")
+devtools::load_all("spict", compile = FALSE)
+inp <- pol$albacore
+inp0 <- check.inp(inp)
+# three productivity regimes
+inp$MSYregime <- cut(
+  inp0$time,
+  breaks = c(-Inf, 1975, 1982, Inf),
+  labels = c("1", "2", "3")
+)
+inp <- check.inp(inp)
+inp$noms #3
+length(inp$parlist$logr)#3
+inp$parlist$logr#-0.2184301 -0.2184301 -0.2184301
+
+# Start spict() function
+inp <- check.inp(inp, verbose = TRUE)
+datin <- make.datin(inp, dbg = 0)
+pl <- inp$parlist
+datin <- make.datin(inp, dbg = 0)
+obj <- make.obj(datin, inp$parlist, inp, phase = 1)
+obj$par
+lower_bounds <- rep(-Inf, length(obj$par))
+upper_bounds <- rep(Inf, length(obj$par))
+par_bounds = c("logr")
+seq_along(par_bounds) # 1
+lower = log(c(0.1, 0.3, 0.5))# -2.3025851 -1.2039728 -0.6931472
+upper = log(c(1.0, 1.5, 2.0))# 0.0000000 0.4054651 0.6931472
+if(!is.null(par_bounds)) {
+  for(i in seq_along(par_bounds)){
+    # i = 1
+    idx <- which(names(obj$par) == par_bounds[i])# 1 2 3
+    lower_bounds[idx] <- lower[i]
+    upper_bounds[idx] <- upper[i]
+  }
+}
+# Only uses lower[1], upper[1]
+lower_bounds
+upper_bounds
+# When logr is a vector with different bounds for each element,
+# the first lower and upper bounds are applied to all elements.
