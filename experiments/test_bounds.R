@@ -80,6 +80,10 @@ pl <- inp$parlist
 datin <- make.datin(inp, dbg = 0)
 obj <- make.obj(datin, inp$parlist, inp, phase = 1)
 obj$par
+#logr       logr       logr       logK       logq 
+#-0.2184301 -0.2184301 -0.2184301  5.0106353 -0.6414406 
+#logn     logsdb     logsdf     logsdi     logsdc 
+#0.6931472 -1.6094379 -1.6094379 -1.6094379 -1.6094379 
 lower_bounds <- rep(-Inf, length(obj$par))
 upper_bounds <- rep(Inf, length(obj$par))
 par_bounds = c("logr")
@@ -96,6 +100,59 @@ if(!is.null(par_bounds)) {
 }
 # Only uses lower[1], upper[1]
 lower_bounds
+# -2.302585 -2.302585 -2.302585      -Inf      -Inf
+#      -Inf      -Inf      -Inf      -Inf      -Inf
 upper_bounds
+#0   0   0 Inf Inf Inf Inf Inf Inf Inf
+
+# Conclusion:
 # When logr is a vector with different bounds for each element,
 # the first lower and upper bounds are applied to all elements.
+
+
+# FIX BOUNDS (AFTER CHANGE nlminb by optim2
+# and control bounds because optim2 does not 
+#automatically fill in missing parameter bounds) ------------------------------
+TMB::compile("spict/src/spict.cpp")
+devtools::load_all("spict", compile = FALSE)
+inp <- pol$albacore
+inp0 <- check.inp(inp)
+# three productivity regimes
+inp$MSYregime <- cut(
+  inp0$time,
+  breaks = c(-Inf, 1975, 1982, Inf),
+  labels = c("1", "2", "3")
+)
+inp$ini$logr <- log(c(0.2, 0.35, 0.8))
+inp <- check.inp(inp)
+inp$noms #3
+length(inp$parlist$logr)#3
+inp$parlist$logr #-1.6094379 -1.0498221 -0.2231436
+# default: inp$parlist$logr#-0.2184301 -0.2184301 -0.2184301
+#exp(-0.2184301) #0.8037797
+fit <- fit.spict(
+  inp,
+  lower = list(logr = log(c(0.1, 0.3, 0.5))), #-2.3025851 -1.2039728 -0.6931472
+  upper = list(logr = log(c(1, 1.5, 2)))#0.0000000 0.4054651 0.6931472
+)
+fit
+
+# RUNNING WITH NEW BOUNDS -------------------------------------------------
+
+devtools::load_all("spict", compile = FALSE)
+inp <- pol$albacore
+inp0 <- check.inp(inp)
+# three productivity regimes
+inp$MSYregime <- cut(
+  inp0$time,
+  breaks = c(-Inf, 1975, 1982, Inf),
+  labels = c("1", "2", "3")
+)
+inp$ini$logr <- log(c(0.2, 0.35, 0.8))# -1.6094379 -1.0498221 -0.2231436
+inp <- check.inp(inp)
+fit2 <- fit.spict(
+  inp,
+  lower = list(logr = log(c(0.1, 0.3, 0.5))), #-2.3025851 -1.2039728 -0.6931472
+  upper = list(logr = log(c(0.4, 0.4, 2)))#-0.9162907 -0.9162907  0.6931472
+)
+fit2

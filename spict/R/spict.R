@@ -80,8 +80,7 @@
 #' summary(rep)
 #' plot(rep)
 #' @import TMB
-fit.spict <- function(inp, verbose=TRUE, dbg=0, par_bounds=NULL, 
-                      lower=NULL, upper=NULL){
+fit.spict <- function(inp, verbose=TRUE, dbg=0, lower=list(), upper=list()){
     rep <- NULL
     # Check input list
     inp <- check.inp(inp, verbose = verbose)
@@ -93,22 +92,14 @@ fit.spict <- function(inp, verbose=TRUE, dbg=0, par_bounds=NULL,
         if (inp$nphases > 1) cat(paste('Estimating - phase', i, '\n'))
         # Create TMB object
         obj <- make.obj(datin, pl, inp, phase=i)
-        # Bounds
-        lower_bounds <- rep(-Inf, length(obj$par))
-        upper_bounds <- rep(Inf, length(obj$par))
-        if(!is.null(par_bounds)) {
-          for(i in seq_along(par_bounds)){
-            idx <- which(names(obj$par) == par_bounds[i])
-            lower_bounds[idx] <- lower[i]
-            upper_bounds[idx] <- upper[i]
-          }
-        }
         if (dbg<1){
             # Do estimation
             if (inp$optimiser == 'nlminb'){
-                opt <- try(nlminb(obj$par, obj$fn, obj$gr, control=inp$optimiser.control,
-                                  lower = lower_bounds,
-                                  upper = upper_bounds))
+                opt <- try(calibrar::optim2(obj$par, obj$fn, obj$gr, 
+                                            method = "nlminb",
+                                            lower = make.bounds(obj$par, lower, -Inf),
+                                            upper = make.bounds(obj$par, upper, Inf),
+                                            control=inp$optimiser.control))
                 if (class(opt)!='try-error'){
                     pl <- obj$env$parList(opt$par)
                 }
@@ -198,7 +189,19 @@ fit.spict <- function(inp, verbose=TRUE, dbg=0, par_bounds=NULL,
     }
     return(rep)
 }
-
+make.bounds <- function(par, bounds, default){
+  out <- rep(default, length(par))
+  for(nm in names(bounds)){
+    idx <- names(par) == nm
+    b <- bounds[[nm]]
+    stopifnot(any(idx), # verifica que exista el nombre del parametro 
+              length(b) # verifica cantidad de nombres y cotas
+              %in% c(1, sum(idx))
+    )
+    out[idx] <- b
+  }
+  out
+}
 
 
 calc.prager.stats <- function(rep){
