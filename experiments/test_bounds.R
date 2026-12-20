@@ -156,3 +156,4 @@ fit2 <- fit.spict(
   upper = list(logr = log(c(0.4, 0.4, 2)))#-0.9162907 -0.9162907  0.6931472
 )
 fit2
+summary(fit2)

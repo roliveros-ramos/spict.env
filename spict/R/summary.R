@@ -303,7 +303,7 @@ sumspict.drefpoints <- function(rep, ndigits=8){
     colnames(derout) <- colnms
     nr <- length(rep$inp$ini$logr)
     if(nr > 1){
-        rownames(derout) <- c(t(outer(c('Bmsyd', 'Fmsyd', 'MSYd'), 1:2, paste0)))  ## CHECK: does this work for 3 regimes?
+        rownames(derout) <- c(t(outer(c('Bmsyd', 'Fmsyd', 'MSYd'), 1:nr, paste0)))  ## CHECK: does this work for 3 regimes?
     } else {
         rownames(derout) <- c('Bmsyd', 'Fmsyd', 'MSYd')
     }
@@ -335,7 +335,7 @@ sumspict.srefpoints <- function(rep, ndigits=8){
     colnames(derout) <- colnms
     nr <- length(rep$inp$ini$logr)
     if(nr > 1){
-        rownames(derout) <- c(t(outer(c('Bmsys', 'Fmsys', 'MSYs'), 1:2, paste0)))
+        rownames(derout) <- c(t(outer(c('Bmsys', 'Fmsys', 'MSYs'), 1:nr, paste0)))
     } else {
         rownames(derout) <- c('Bmsys', 'Fmsys', 'MSYs')
     }
