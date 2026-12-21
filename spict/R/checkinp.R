@@ -902,35 +902,50 @@ check.inp <- function(inp, verbose = TRUE, mancheck = TRUE){
         if (!'logmcovariatetime' %in% names(inp)){
             stop('inp$logmcovariatetime unspecified but required!')
         }
+        inp$logmcovariate <- as.matrix(inp$logmcovariate)
         if ('logmcovariatetime' %in% names(inp)){
-            if (length(inp$logmcovariatetime) != length(inp$logmcovariate)){
-                stop('length(inp$logmcovariatetime) != length(inp$logmcovariate), cannot continue!')
+            if (length(inp$logmcovariatetime) != nrow(inp$logmcovariate)){
+                stop('length(inp$logmcovariatetime) != nrow(inp$logmcovariate), cannot continue!')
             }
         }
         # Check for NAs and remove
-        nainds <- which(is.na(inp$logmcovariate))
-        if (length(nainds) > 0){
-            inp$logmcovariate <- inp$logmcovariate[-nainds]
-            inp$logmcovariatetime <- inp$logmcovariatetime[-nainds]
-        }
-        dat <- data.frame(x=inp$logmcovariatetime, y=inp$logmcovariate)
-        smoocov <- smooth.spline(dat$x, dat$y, spar=inp$logmcovspar)
-        covpred <- predict(smoocov, x=inp$time)
-        plot(covpred$x, covpred$y, typ='l',ylim=range(inp$logmcovariate, covpred$y))
-        points(inp$logmcovariatetime, inp$logmcovariate,ty='b')
-        inp$logmcovariatein <- covpred$y
+        #nainds <- which(is.na(inp$logmcovariate))
+        #if (length(nainds) > 0){
+        #    inp$logmcovariate <- inp$logmcovariate[-nainds]
+        #    inp$logmcovariatetime <- inp$logmcovariatetime[-nainds]
+        #}
+        #dat <- data.frame(x=inp$logmcovariatetime, y=inp$logmcovariate)
+        #smoocov <- smooth.spline(dat$x, dat$y, spar=inp$logmcovspar)
+        #covpred <- predict(smoocov, x=inp$time)
+        #plot(covpred$x, covpred$y, typ='l',ylim=range(inp$logmcovariate, covpred$y))
+        #points(inp$logmcovariatetime, inp$logmcovariate,ty='b')
+        #inp$logmcovariatein <- covpred$y
+        #inp$logmcovflag <- TRUE
+        
+        inp$logmcovariatein <- apply(
+          inp$logmcovariate, 2, function(y){
+            valid <- !is.na(y)
+            smoocov <- smooth.spline(
+              inp$logmcovariatetime[valid],
+              y[valid],
+              spar = inp$logmcovspar
+            )
+            predict(smoocov, x = inp$time)$y
+          }
+        )
         inp$logmcovflag <- TRUE
     }
     # Fill in dummy defaults if unspecified
     #inp <- set.default(inp,'logmcovariate', rep(0, inp$nobsC))
     #inp <- set.default(inp, 'logmcovariatetime', 1:inp$nobsC)
-    inp <- set.default(inp, 'logmcovariatein', rep(0, inp$ns))
-    if(length(inp$logmcovariatein) != inp$ns){
-        if(verbose) warning('Wrong length of inp$logmcovariatein: ', length(inp$logmcovariatein),
+    inp <- set.default(inp, 'logmcovariatein', matrix(0, inp$ns, 1))
+    inp$logmcovariatein <- as.matrix(inp$logmcovariatein)
+    if(nrow(inp$logmcovariatein) != inp$ns){
+        if(verbose) warning('Wrong length of inp$logmcovariatein: ', nrow(inp$logmcovariatein),
                             '. Should be equal to inp$ns: ', inp$ns,
                             '. Resetting logmcovariatein.')
         inp$logmcovariatein <- NULL
-        inp <- set.default(inp, 'logmcovariatein', rep(0, inp$ns))
+        inp <- set.default(inp, 'logmcovariatein', matrix(0, inp$ns, 1))
     }
 
     ## NEW:
@@ -1039,41 +1054,60 @@ check.inp <- function(inp, verbose = TRUE, mancheck = TRUE){
         if (!'logKcovariatetime' %in% names(inp)){
             stop('inp$logKcovariatetime unspecified but required!')
         }
+        inp$logKcovariate <- as.matrix(inp$logKcovariate)
         if ('logKcovariatetime' %in% names(inp)){
-            if (length(inp$logKcovariatetime) != length(inp$logKcovariate)){
-                stop('length(inp$logKcovariatetime) != length(inp$logKcovariate), cannot continue!')
+            if (length(inp$logKcovariatetime) != nrow(inp$logKcovariate)){
+                stop('length(inp$logKcovariatetime) != nrow(inp$logKcovariate), cannot continue!')
             }
         }
         # Check for NAs and remove
-        nainds <- which(is.na(inp$logKcovariate))
-        if (length(nainds) > 0){
-            inp$logKcovariate <- inp$logKcovariate[-nainds]
-            inp$logKcovariatetime <- inp$logKcovariatetime[-nainds]
-        }
-        dat <- data.frame(x=inp$logKcovariatetime, y=inp$logKcovariate)
-        smoocov <- smooth.spline(dat$x, dat$y, spar = inp$logKcovspar)
-        covpred <- predict(smoocov, x=inp$time)
-        plot(covpred$x, covpred$y, typ='l',ylim=range(inp$logKcovariate, covpred$y))
-        points(inp$logKcovariatetime, inp$logKcovariate,ty='b')
-        inp$logKcovariatein <- covpred$y
+        #nainds <- which(is.na(inp$logKcovariate))
+        #if (length(nainds) > 0){
+        #    inp$logKcovariate <- inp$logKcovariate[-nainds]
+        #    inp$logKcovariatetime <- inp$logKcovariatetime[-nainds]
+        #}
+        #dat <- data.frame(x=inp$logKcovariatetime, y=inp$logKcovariate)
+        #smoocov <- smooth.spline(dat$x, dat$y, spar = inp$logKcovspar)
+        #covpred <- predict(smoocov, x=inp$time)
+        #plot(covpred$x, covpred$y, typ='l',ylim=range(inp$logKcovariate, covpred$y))
+        #points(inp$logKcovariatetime, inp$logKcovariate,ty='b')
+        #inp$logKcovariatein <- covpred$y
+        #inp$logKcovflag <- TRUE
+        inp$logKcovariatein <- apply(
+          inp$logKcovariate, 2, function(y){
+            valid <- !is.na(y)
+            smoocov <- smooth.spline(
+              inp$logKcovariatetime[valid],
+              y[valid],
+              spar = inp$logKcovspar
+            )
+            predict(smoocov, x = inp$time)$y
+          }
+        )
         inp$logKcovflag <- TRUE
+        
     }
     # Fill in dummy defaults if unspecified
     #inp <- set.default(inp,'logKcovariate', rep(0, inp$nobsC))
     #inp <- set.default(inp, 'logKcovariatetime', 1:inp$nobsC)
-    inp <- set.default(inp, 'logKcovariatein', rep(0, inp$ns))
-    if(length(inp$logKcovariatein) != inp$ns){
-        if(verbose) warning('Wrong length of inp$logKcovariatein: ', length(inp$logKcovariatein),
+    inp <- set.default(inp, 'logKcovariatein', matrix(0, inp$ns, 1))
+    inp$logKcovariatein <- as.matrix(inp$logKcovariatein)
+    if(nrow(inp$logKcovariatein) != inp$ns){
+        if(verbose) warning('Wrong length of inp$logKcovariatein: ', nrow(inp$logKcovariatein),
                             '. Should be equal to inp$ns: ', inp$ns,
                             '. Resetting logKcovariatein.')
         inp$logKcovariatein <- NULL
-        inp <- set.default(inp, 'logKcovariatein', rep(0, inp$ns))
+        inp <- set.default(inp, 'logKcovariatein', matrix(0, inp$ns, 1))
     }
 
 
     # Fill in unspecified (more rarely user defined) model parameter values
     inp$ini <- set.default(inp$ini, 'logpsiK', log(1e-8))
-    inp$ini <- set.default(inp$ini, 'muK', 0)
+    #inp$ini <- set.default(inp$ini, 'muK', 0)
+    inp$ini <- set.default(inp$ini, 'muK', rep(0, ncol(inp$logKcovariatein)))
+    if (length(inp$ini$muK) != ncol(inp$logKcovariatein)){
+      stop('Invalid length of muK')
+    }
 
     if (!"logKre" %in% names(inp$ini)){
         inp$ini$logKre <- rep(log(1), inp$ns)
@@ -1226,7 +1260,12 @@ check.inp <- function(inp, verbose = TRUE, mancheck = TRUE){
     }
     # Fill in unspecified (more rarely user defined) model parameter values
     inp$ini <- set.default(inp$ini, 'logpsi', log(1e-8))
-    inp$ini <- set.default(inp$ini, 'mu', 0)
+    #inp$ini <- set.default(inp$ini, 'mu', 0)
+    inp$ini <- set.default(inp$ini, 'mu', rep(0, ncol(inp$logmcovariatein)))
+    if (length(inp$ini$mu) != ncol(inp$logmcovariatein)){
+      stop('Invalid length of mu')
+    }
+    
     if (!"loglambda" %in% names(inp$ini)) inp$ini$loglambda <- log(0.1)
     if (!"logdelta" %in% names(inp$ini)) inp$ini$logdelta <- log(1e-8) # Strength of mean reversion of OU for F
     if (!"logeta" %in% names(inp$ini)) inp$ini$logeta <- log(0.2) # Mean of OU for F

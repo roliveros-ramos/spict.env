@@ -129,7 +129,7 @@ Type objective_function<Type>::operator() ()
   DATA_VECTOR(isdi);           // A vector such that isdi(i) is the index number corresponding to I_isdi(i)
   DATA_VECTOR(ir);             // A vector indicating when the different rs should be used
   DATA_VECTOR(isdf);           //
-  DATA_VECTOR(logmcov);        // A vector containing covariate information for logm
+  DATA_MATRIX(logmcov);        // A vector containing covariate information for logm
   DATA_VECTOR(seasons);        // A vector of length ns indicating to which season a state belongs
   DATA_VECTOR(seasonindex);    // A vector of length ns giving the number stepped within the current year
   DATA_INTEGER(nseasons);      // Number of seasons pr year
@@ -153,7 +153,7 @@ Type objective_function<Type>::operator() ()
   DATA_VECTOR(iuse);
   DATA_INTEGER(timevaryingK);          //  Flag indicating whether REs are used for K
   DATA_FACTOR(Kregime);      // factor mapping each time step to an K-regime
-  DATA_VECTOR(logKcov);        // A vector containing covariate information for logK
+  DATA_MATRIX(logKcov);        // A vector containing covariate information for logK
   DATA_INTEGER(logKcovflag);   // Flag indicating whether covariate information is available
   DATA_INTEGER(residFlag);
 
@@ -205,8 +205,8 @@ Type objective_function<Type>::operator() ()
 
   // PARAMETERS
   PARAMETER_VECTOR(logm);      // m following the Fletcher formulation (see Prager 2002)
-  PARAMETER(mu);               // Coefficient for covariate info for logm
-  PARAMETER(muK);              // Coefficient for covariate info for logm
+  PARAMETER_VECTOR(mu);               // Coefficient for covariate info for logm
+  PARAMETER_VECTOR(muK);              // Coefficient for covariate info for logm
   PARAMETER_VECTOR(logK);      // Carrying capacity
   PARAMETER_VECTOR(logq);      // Catchability for index
   PARAMETER(logqf);            // Catchability for effort
@@ -386,15 +386,17 @@ Type objective_function<Type>::operator() ()
   }else for(int i=0; i<ntv; i++) itvK(i) = 0;
 
   // Covariate for m
+  vector<Type> effect_m = logmcov * mu;
   vector<Type> logmc(ns);
   for(int i=0; i < ns; i++){
-    logmc(i) = logm(MSYregime[i]) + mu*logmcov(i);
+    logmc(i) = logm(MSYregime[i]) + effect_m(i);
   }
 
   // Covariate for K
+  vector<Type> effect_K = logKcov * muK;
   vector<Type> logKc(ns);
   for(int i=0; i < ns; i++){
-    logKc(i) = logK(Kregime[i]) + muK*logKcov(i);
+    logKc(i) = logK(Kregime[i]) + effect_K(i);
   }
 
 
@@ -781,10 +783,10 @@ Type objective_function<Type>::operator() ()
     ans-= dnorm(logm(0), priorm(0), priorm(1), 1); // Prior for logm
   }
   if((priormu(2) == 1) & (nm == 1)){
-    ans-= dnorm(mu, priormu(0), priormu(1), 1); // Prior for mu
+    ans-= dnorm(mu, priormu(0), priormu(1), 1).sum(); // Prior for mu
   }
   if((priormuK(2) == 1) & (nK == 1)){
-    ans-= dnorm(muK, priormuK(0), priormuK(1), 1); // Prior for muK
+    ans-= dnorm(muK, priormuK(0), priormuK(1), 1).sum(); // Prior for muK
   }
   for(int i=0; i<nq; i++){
     if(priorq(i,2) == 1){
