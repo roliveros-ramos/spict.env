@@ -80,10 +80,26 @@
 #' summary(rep)
 #' plot(rep)
 #' @import TMB
-fit.spict <- function(inp, verbose=TRUE, dbg=0, lower=list(), upper=list()){
+fit.spict <- function(inp, verbose=TRUE, dbg=0, DLL,
+                      lower=list(), upper=list()){
     rep <- NULL
     # Check input list
-    inp <- check.inp(inp, verbose = verbose)
+    if (DLL == "spict_modified") {
+      if (!is.null(inp$scriptname) &&
+          !identical(inp$scriptname, "spict")) {
+        stop("Incompatible version")
+      }
+      inp <- check.inp(inp, verbose = verbose)
+    } else if (DLL == "spict_original") {
+      if (!is.null(inp$scriptname) &&
+          !identical(inp$scriptname, "spict_original")) {
+        stop("Incompatible version")
+      }
+      inp <- check.inp.original(inp, verbose = verbose)
+    } else {
+      stop("Check template version")
+    }
+    
     datin <- make.datin(inp, dbg)
     pl <- inp$parlist
     tic <- Sys.time()
